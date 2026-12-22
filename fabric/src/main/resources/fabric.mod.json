@@ -1,18 +1,18 @@
 {
     "schemaVersion": 1,
-    "id": "clearwater",
+    "id": "${mod_id}",
     "version": "${version}",
-    "name": "ClearWater",
-    "description": "See clearly under fluids!",
+    "name": "${mod_name}",
+    "description": "${description}",
     "authors": [
-        "PricelessKoala"
+        "${mod_author}"
     ],
     "contact": {
         "homepage": "https://www.curseforge.com/minecraft/mc-mods/clear-water",
         "sources": "https://github.com/ExpensiveKoala/Clear-Water",
         "issues": "https://github.com/ExpensiveKoala/Clear-Water/issues"
     },
-    "license": "MIT",
+    "license": "${license}",
     "icon": "icon.png",
     "environment": "client",
     "entrypoints": {
@@ -24,16 +24,14 @@
         ]
     },
     "mixins": [
-        "clearwater.fabric.mixins.json"
+        "${mod_id}.fabric.mixins.json"
     ],
     "depends": {
-        "fabricloader": ">=0.20.1",
+        "fabricloader": ">=${fabric_loader_version}",
         "fabric-api": "*",
-        "minecraft": "~26.4",
-        "java": ">=25",
-        "resourcefulconfig": ">=7.0.0"
-    },
-    "contributors": [
-        "AlexNijjar"
-    ]
+        "minecraft": "~${minecraft_version}",
+        "java": ">=${java_version}",
+        "resourcefulconfig": ">=${resourceful_config_version}"
+    }
 }
+  

@@ -17,6 +17,6 @@ public class ClearWaterNeoForgeClient {
     }
 
     private static void onRenderFog(ViewportEvent.RenderFog event) {
-        ClearWater.handleFog(event.getCamera(), event.getFogData());
+        ClearWater.handleFog(event.getCamera(), event.getPartialTick(), event.getFogData());
     }
 }

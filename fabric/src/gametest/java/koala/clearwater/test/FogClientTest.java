@@ -1,130 +1,149 @@
 package koala.clearwater.test;
 
-import koala.clearwater.ClearWaterConfig.*;
-import koala.clearwater.FogShape;
+import koala.clearwater.ClearWaterConfig.LavaConfig;
+import koala.clearwater.ClearWaterConfig.PowderedSnowConfig;
+import koala.clearwater.ClearWaterConfig.WaterConfig;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.fog.FogData;
 import net.minecraft.world.level.material.FogType;
 
 public class FogClientTest implements FabricClientGameTest {
+    // Large enough that the biome blend around the player only samples the biome under test.
+    private static final String BIOME_AREA = "-16 60 -16 16 84 16";
+
     @Override
     public void runTest(ClientGameTestContext context) {
-        try (TestSingleplayerContext sp = context.worldBuilder().create()) {
-            sp.getServer().runCommand("gamemode creative @p");
-            sp.getServer().runCommand("time set noon");
-            sp.getServer().runCommand("weather clear");
-            sp.getServer().runCommand("forceload add -16 -16 80 128");
-            sp.getServer().runCommand("tp @p 0 80 0");
-            sp.getServer().waitFor(server -> server.overworld().hasChunk(5, 7) && server.overworld().hasChunk(-1, -1));
-            sp.getServer().runCommand("fillbiome -8 70 -8 8 74 120 minecraft:plains");
-            sp.getServer().runCommand("fill -8 70 -8 8 70 120 minecraft:sea_lantern");
-            sp.getServer().runCommand("fill -8 71 -8 8 78 120 minecraft:water");
-            for (int z = 8; z <= 112; z += 8) {
-                sp.getServer().runCommand("fill -2 71 " + z + " -2 75 " + z + " minecraft:gold_block");
-                sp.getServer().runCommand("fill 2 71 " + z + " 2 75 " + z + " minecraft:gold_block");
-                sp.getServer().runCommand("fill -2 75 " + z + " 2 75 " + z + " minecraft:gold_block");
-            }
-            sp.getServer().runCommand("tp @p 0 71 0 0 0");
-            sp.getConnection().waitForChunksRender();
-            context.waitFor(mc -> mc.gameRenderer.mainCamera().getFogType() == FogType.WATER);
-            context.runOnClient(mc -> { WaterConfig.fadeInWater = false; });
-            context.waitTicks(5);
-            check(context, FogType.WATER, -8, 250, FogShape.CYLINDER, "water configured");
-            context.takeScreenshot("water-clear");
-            context.runOnClient(mc -> WaterConfig.fogShapeWater = FogShape.SPHERE);
-            context.waitTicks(3);
-            check(context, FogType.WATER, -8, 250, FogShape.SPHERE, "water sphere");
-            context.runOnClient(mc -> { WaterConfig.fogNearPlaneWater = 4; WaterConfig.fogFarPlaneWater = 180; });
-            context.waitTicks(3);
-            check(context, FogType.WATER, 4, 180, FogShape.SPHERE, "water custom distances");
-            context.runOnClient(mc -> { WaterConfig.fogNearPlaneWater = -8; WaterConfig.fogFarPlaneWater = 250;
-                WaterConfig.fadeInWater = true; });
-            context.waitTicks(3);
-            context.runOnClient(mc -> {
-                FogData fog = mc.gameRenderer.gameRenderState().levelRenderState.cameraRenderState.fogData;
-                near(fog.environmentalEnd, 250 * Math.max(0.25f, mc.player.getWaterVision()), "water fade");
-            });
-            context.runOnClient(mc -> WaterConfig.enableWater = false);
-            context.waitTicks(3);
-            context.runOnClient(mc -> {
-                FogData fog = mc.gameRenderer.gameRenderState().levelRenderState.cameraRenderState.fogData;
-                near(fog.environmentalStart, -8, "vanilla water start");
-                near(fog.environmentalEnd, 96 * Math.max(0.25f, mc.player.getWaterVision()), "vanilla water end");
-            });
-            context.takeScreenshot("water-vanilla");
-            context.runOnClient(mc -> { WaterConfig.enableWater = true; WaterConfig.fadeInWater = true;
-                WaterConfig.fogNearPlaneWater = -8; WaterConfig.fogFarPlaneWater = 96; });
-            context.waitTicks(3);
-            float vanillaWaterEnd = context.computeOnClient(mc -> 96 * Math.max(0.25f, mc.player.getWaterVision()));
-            check(context, FogType.WATER, -8, vanillaWaterEnd, FogShape.SPHERE, "water vanilla setting");
-            context.takeScreenshot("water-vanilla-setting");
-            context.runOnClient(mc -> { WaterConfig.fogFarPlaneWater = 250; WaterConfig.fadeInWater = true;
-                WaterConfig.fogShapeWater = FogShape.CYLINDER; WaterConfig.fadeInWater = false; });
-            sp.getServer().runCommand("fillbiome -8 70 -8 8 74 120 minecraft:swamp");
-            context.waitFor(mc -> mc.level.getBiome(mc.player.blockPosition()).is(net.minecraft.world.level.biome.Biomes.SWAMP));
-            context.waitTicks(3);
-            check(context, FogType.WATER, -8, 212.5f, FogShape.CYLINDER, "swamp multiplier");
-            context.runOnClient(mc -> WaterConfig.closerFogBiomeTag = false);
-            context.waitTicks(3);
-            check(context, FogType.WATER, -8, 250, FogShape.CYLINDER, "swamp toggle disabled");
-            context.runOnClient(mc -> { WaterConfig.closerFogBiomeTag = true; WaterConfig.fadeInWater = true; });
-            sp.getServer().runCommand("fill 32 70 -8 48 70 120 minecraft:sea_lantern");
-            sp.getServer().runCommand("fill 32 71 -8 48 78 120 minecraft:lava");
-            sp.getServer().runCommand("effect give @p minecraft:fire_resistance infinite");
-            sp.getServer().runCommand("tp @p 40 71 0 0 0");
-            context.waitFor(mc -> mc.gameRenderer.mainCamera().getFogType() == FogType.LAVA);
-            context.waitTicks(5);
-            check(context, FogType.LAVA, 0, 10, FogShape.SPHERE, "lava configured");
-            context.takeScreenshot("lava-clear");
-            context.runOnClient(mc -> { LavaConfig.fogNearPlaneLava = 1.5f; LavaConfig.fogFarPlaneLava = 20;
-                LavaConfig.fogShapeLava = FogShape.CYLINDER; });
-            context.waitTicks(3);
-            check(context, FogType.LAVA, 1.5f, 20, FogShape.CYLINDER, "lava custom cylinder");
-            context.runOnClient(mc -> { LavaConfig.fogNearPlaneLava = 0; LavaConfig.fogFarPlaneLava = 10;
-                LavaConfig.fogShapeLava = FogShape.SPHERE; });
-            context.runOnClient(mc -> LavaConfig.enableLava = false);
-            context.waitTicks(3);
-            check(context, FogType.LAVA, 0, 5, FogShape.SPHERE, "vanilla lava fire resistance");
-            context.runOnClient(mc -> LavaConfig.enableLava = true);
-            sp.getServer().runCommand("fill 64 70 -8 80 70 120 minecraft:sea_lantern");
-            sp.getServer().runCommand("fill 64 71 -8 80 78 120 minecraft:powder_snow");
-            sp.getServer().runCommand("tp @p 72 71 0 0 0");
-            context.waitFor(mc -> mc.gameRenderer.mainCamera().getFogType() == FogType.POWDER_SNOW);
-            context.waitTicks(5);
-            check(context, FogType.POWDER_SNOW, 0, 6, FogShape.SPHERE, "snow configured");
-            context.takeScreenshot("snow-clear");
-            context.runOnClient(mc -> { PowderedSnowConfig.fogNearPlaneSnow = 3; PowderedSnowConfig.fogFarPlaneSnow = 15;
-                PowderedSnowConfig.fogShapeSnow = FogShape.CYLINDER; });
-            context.waitTicks(3);
-            check(context, FogType.POWDER_SNOW, 3, 15, FogShape.CYLINDER, "snow custom cylinder");
-            context.runOnClient(mc -> { PowderedSnowConfig.fogNearPlaneSnow = 0; PowderedSnowConfig.fogFarPlaneSnow = 6;
-                PowderedSnowConfig.fogShapeSnow = FogShape.SPHERE; });
-            context.runOnClient(mc -> PowderedSnowConfig.enablePowderedSnow = false);
-            context.waitTicks(3);
-            check(context, FogType.POWDER_SNOW, 0, 2, FogShape.SPHERE, "vanilla snow");
-            context.runOnClient(mc -> PowderedSnowConfig.enablePowderedSnow = true);
+        try (TestSingleplayerContext singleplayer = context.worldBuilder().create()) {
+            TestServerContext server = singleplayer.getServer();
+            server.runCommand("gamemode creative @p");
+            server.runCommand("time set noon");
+            server.runCommand("weather clear");
+            server.runCommand("forceload add -16 -16 80 32");
+            server.runCommand("tp @p 0 80 0");
+            server.waitFor(s -> s.overworld().hasChunk(-1, -1) && s.overworld().hasChunk(5, 2));
+            buildPool(server, 0, "water");
+            buildPool(server, 32, "lava");
+            buildPool(server, 64, "powder_snow");
+
+            testWater(context, singleplayer);
+            testLava(context, server);
+            testPowderedSnow(context, server);
         }
     }
 
-    private static void check(ClientGameTestContext context, FogType type, float start, float end, FogShape shape, String name) {
-        context.runOnClient(mc -> {
-            if (mc.gameRenderer.mainCamera().getFogType() != type) throw new AssertionError(name + " camera environment");
-            FogData fog = mc.gameRenderer.gameRenderState().levelRenderState.cameraRenderState.fogData;
-            near(shape == FogShape.SPHERE ? fog.environmentalStart : fog.renderDistanceStart, start, name + " start");
-            near(shape == FogShape.SPHERE ? fog.environmentalEnd : fog.renderDistanceEnd, end, name + " end");
-            if (shape == FogShape.CYLINDER) {
-                near(fog.environmentalStart, Float.MAX_VALUE, name + " spherical fog disabled start");
-                near(fog.environmentalEnd, Float.MAX_VALUE, name + " spherical fog disabled end");
-            }
-            near(fog.skyEnd, end, name + " sky");
-            near(fog.cloudEnd, end, name + " clouds");
-            System.out.println("CLEARWATER PASS " + name + " start=" + start + " end=" + end);
+    private static void testWater(ClientGameTestContext context, TestSingleplayerContext singleplayer) {
+        TestServerContext server = singleplayer.getServer();
+        server.runCommand("fillbiome " + BIOME_AREA + " minecraft:plains");
+        enterPool(context, server, 0, FogType.WATER);
+        singleplayer.getConnection().waitForChunksRender();
+
+        context.runOnClient(client -> WaterConfig.fadeInWater = false);
+        checkFog(context, "water defaults", -8, 250);
+        context.takeScreenshot("water-clear");
+
+        context.runOnClient(client -> {
+            WaterConfig.fogNearPlaneWater = 4;
+            WaterConfig.fogFarPlaneWater = 180;
         });
+        checkFog(context, "water custom distances", 4, 180);
+
+        context.runOnClient(client -> {
+            WaterConfig.fogNearPlaneWater = -8;
+            WaterConfig.fogFarPlaneWater = 250;
+            WaterConfig.fadeInWater = true;
+        });
+        checkFadedFog(context, "water fade in", -8, 250);
+
+        context.runOnClient(client -> WaterConfig.enableWater = false);
+        checkFadedFog(context, "water disabled", -8, 96);
+        context.takeScreenshot("water-vanilla");
+
+        context.runOnClient(client -> {
+            WaterConfig.enableWater = true;
+            WaterConfig.fadeInWater = false;
+        });
+
+        // Swamps multiply the end distance by 0.85.
+        server.runCommand("fillbiome " + BIOME_AREA + " minecraft:swamp");
+        context.waitTicks(20);
+        checkFog(context, "swamp scaled", -8, 212.5f);
+        context.takeScreenshot("water-swamp");
+
+        context.runOnClient(client -> WaterConfig.scaleWithBiomeFog = false);
+        checkFog(context, "swamp unscaled", -8, 250);
+        context.runOnClient(client -> WaterConfig.scaleWithBiomeFog = true);
+
+        // This biome sets the start distance to 4 and the end distance to 48, half of vanilla's 96.
+        server.runCommand("fillbiome " + BIOME_AREA + " clearwater-test:murky");
+        context.waitTicks(20);
+        checkFog(context, "custom biome scaled", 4, 125);
+
+        context.runOnClient(client -> WaterConfig.fadeInWater = true);
     }
 
-    private static void near(float actual, float expected, String name) {
-        if (!Float.isFinite(actual) || Math.abs(actual - expected) > 0.1f) throw new AssertionError(name + ": expected " + expected + ", got " + actual);
+    private static void testLava(ClientGameTestContext context, TestServerContext server) {
+        server.runCommand("effect give @p minecraft:fire_resistance infinite");
+        enterPool(context, server, 32, FogType.LAVA);
+        checkFog(context, "lava defaults", 0, 10);
+        context.takeScreenshot("lava-clear");
+
+        context.runOnClient(client -> LavaConfig.enableLava = false);
+        checkFog(context, "lava disabled", 0, 5);
+        context.runOnClient(client -> LavaConfig.enableLava = true);
+    }
+
+    private static void testPowderedSnow(ClientGameTestContext context, TestServerContext server) {
+        enterPool(context, server, 64, FogType.POWDER_SNOW);
+        checkFog(context, "powdered snow defaults", 0, 6);
+        context.takeScreenshot("snow-clear");
+
+        context.runOnClient(client -> PowderedSnowConfig.enablePowderedSnow = false);
+        checkFog(context, "powdered snow disabled", 0, 2);
+        context.runOnClient(client -> PowderedSnowConfig.enablePowderedSnow = true);
+    }
+
+    private static void buildPool(TestServerContext server, int x, String block) {
+        String from = (x - 8) + " 71 -8 ";
+        server.runCommand("fill " + (x - 8) + " 70 -8 " + (x + 8) + " 70 32 minecraft:sea_lantern");
+        server.runCommand("fill " + from + (x + 8) + " 78 32 minecraft:" + block);
+        for (int z = 4; z <= 28; z += 8) {
+            server.runCommand("fill " + (x - 2) + " 71 " + z + " " + (x - 2) + " 75 " + z + " minecraft:gold_block");
+            server.runCommand("fill " + (x + 2) + " 71 " + z + " " + (x + 2) + " 75 " + z + " minecraft:gold_block");
+        }
+    }
+
+    private static void enterPool(ClientGameTestContext context, TestServerContext server, int x, FogType fogType) {
+        server.runCommand("tp @p " + x + " 71 0 0 0");
+        context.waitFor(client -> client.gameRenderer.mainCamera().getFogType() == fogType);
+        context.waitTicks(5);
+    }
+
+    private static void checkFog(ClientGameTestContext context, String name, float start, float end) {
+        context.waitTicks(3);
+        context.runOnClient(client -> checkFogData(client, name, start, end));
+    }
+
+    // Water vision rises every tick, so it has to be read together with the fog.
+    private static void checkFadedFog(ClientGameTestContext context, String name, float start, float end) {
+        context.waitTicks(3);
+        context.runOnClient(client -> checkFogData(client, name, start, end * Math.max(0.25f, client.player.getWaterVision())));
+    }
+
+    private static void checkFogData(Minecraft client, String name, float start, float end) {
+        FogData fog = client.gameRenderer.gameRenderState().levelRenderState.cameraRenderState.fogData;
+        checkDistance(name + " start", start, fog.environmentalStart);
+        checkDistance(name + " end", end, fog.environmentalEnd);
+        checkDistance(name + " sky end", end, fog.skyEnd);
+        checkDistance(name + " cloud end", end, fog.cloudEnd);
+    }
+
+    private static void checkDistance(String name, float expected, float actual) {
+        if (!(Math.abs(actual - expected) <= 0.1f)) {
+            throw new AssertionError(name + ": expected " + expected + ", got " + actual);
+        }
     }
 }

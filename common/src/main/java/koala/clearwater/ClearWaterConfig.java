@@ -1,7 +1,6 @@
 package koala.clearwater;
 
 import com.teamresourceful.resourcefulconfig.api.annotations.*;
-import koala.clearwater.FogShape;
 import com.teamresourceful.resourcefulconfig.api.types.options.EntryType;
 
 @Config(value = "clearwater",
@@ -49,17 +48,11 @@ public final class ClearWaterConfig {
         public static boolean fadeInWater = true;
         
         @ConfigEntry(
-          id = "closerFogBiomeTag",
-          translation = "text.resourcefulconfig.clearwater.option.closerFogBiomeTag"
+          id = "scaleWithBiomeFog",
+          translation = "text.resourcefulconfig.clearwater.option.scaleWithBiomeFog"
         )
-        public static boolean closerFogBiomeTag = true;
-        
-        @ConfigEntry(
-          id = "fogShapeWater",
-          translation = "text.resourcefulconfig.clearwater.option.fogShapeWater"
-        )
-        @Comment(value = "The shape of the fog around the player", translation = "text.resourcefulconfig.clearwater.option.fogShapeWater.tooltip")
-        public static FogShape fogShapeWater = FogShape.CYLINDER;
+        @Comment(value = "When enabled, scales water fog by the water fog distances set in each biome", translation = "text.resourcefulconfig.clearwater.option.scaleWithBiomeFog.tooltip")
+        public static boolean scaleWithBiomeFog = true;
     }
     
     @Category(value = "lavaConfig")
@@ -87,13 +80,6 @@ public final class ClearWaterConfig {
         @Comment(value = "Value for where fog ends. Vanilla is 1.0", translation = "text.resourcefulconfig.clearwater.option.fogFarPlaneLava.tooltip")
         @ConfigOption.Slider()
         public static float fogFarPlaneLava = 10.0f;
-    
-        @ConfigEntry(
-          id = "fogShapeLava",
-          translation = "text.resourcefulconfig.clearwater.option.fogShapeLava"
-        )
-        @Comment(value = "The shape of the fog around the player", translation = "text.resourcefulconfig.clearwater.option.fogShapeLava.tooltip")
-        public static FogShape fogShapeLava = FogShape.SPHERE;
     }
     
     @Category(value = "powderedSnowConfig")
@@ -121,12 +107,5 @@ public final class ClearWaterConfig {
         @Comment(value = "Value for where fog ends. Vanilla is 2.0", translation = "text.resourcefulconfig.clearwater.option.fogFarPlaneSnow.tooltip")
         @ConfigOption.Slider()
         public static float fogFarPlaneSnow = 6.0f;
-    
-        @ConfigEntry(
-          id = "fogShapeSnow",
-          translation = "text.resourcefulconfig.clearwater.option.fogShapeSnow"
-        )
-        @Comment(value = "The shape of the fog around the player", translation = "text.resourcefulconfig.clearwater.option.fogShapeSnow.tooltip")
-        public static FogShape fogShapeSnow = FogShape.SPHERE;
     }
 }

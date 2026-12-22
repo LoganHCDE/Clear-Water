@@ -16,6 +16,6 @@ public abstract class FogRendererMixin {
     @Inject(method = "setupFog", at = @At("RETURN"))
     private void clearwater_setupFog(Camera camera, int renderDistance, DeltaTracker deltaTracker,
             float darkenWorldAmount, ClientLevel level, boolean bossFog, CallbackInfoReturnable<FogData> cir) {
-        ClearWater.handleFog(camera, cir.getReturnValue());
+        ClearWater.handleFog(camera, deltaTracker.getGameTimeDeltaPartialTick(false), cir.getReturnValue());
     }
 }
